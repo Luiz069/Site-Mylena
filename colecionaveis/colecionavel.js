@@ -73,6 +73,7 @@ let currentPerfis = [];
 let editingProfileId = null;
 let deletingProfileId = null;
 let activeProfileId = null;
+let loadedProfileId = null;
 let activeProfileUnsubscribe = null;
 let editingItemId = null;
 let manualBase64Image = "";
@@ -132,16 +133,38 @@ function listenToProfiles() {
       currentPerfis.push({ id: docSnap.id, ...docSnap.data() });
     });
 
-    const perfilAtivo = currentPerfis.find((p) => p.selected === true);
-    if (!perfilAtivo || currentPerfis.length === 0) {
+    // Sempre mostrar a tela de escolha de perfil ao entrar na aba.
+    // O campo "selected" no Firebase só registra o último perfil
+    // acessado; ele NÃO entra automaticamente na coleção.
+    if (
+      !activeProfileId ||
+      !currentPerfis.some((p) => p.id === activeProfileId)
+    ) {
+      if (activeProfileId) {
+        // O perfil ativo foi excluído: limpar a coleção carregada.
+        activeProfileId = null;
+        loadedProfileId = null;
+        if (activeProfileUnsubscribe) {
+          activeProfileUnsubscribe();
+          activeProfileUnsubscribe = null;
+        }
+        if (categoriesContainer) categoriesContainer.innerHTML = "";
+        if (recentCarousel) recentCarousel.innerHTML = "";
+        recentSection?.classList.add("hidden");
+      }
       profileSelectionScreen?.classList.remove("hidden");
-    } else {
-      profileSelectionScreen?.classList.add("hidden");
     }
 
     renderInitialSelectionScreen(currentPerfis);
     renderHeaderAndMenu(currentPerfis);
   });
+}
+
+// Entra na coleção do perfil escolhido, sem recarregar a página.
+function enterProfile(perfilId) {
+  activeProfileId = perfilId;
+  profileSelectionScreen?.classList.add("hidden");
+  renderHeaderAndMenu(currentPerfis);
 }
 
 // 2. TELA DE SELEÇÃO INICIAL DE PERFIS
@@ -167,7 +190,7 @@ function renderInitialSelectionScreen(perfis) {
       .querySelector(".profile-avatar-wrapper")
       .addEventListener("click", async () => {
         await selectProfileInFirebase(perfil.id);
-        window.location.reload();
+        enterProfile(perfil.id);
       });
 
     card.querySelector(".edit").addEventListener("click", (e) => {
@@ -205,11 +228,19 @@ function renderHeaderAndMenu(perfis) {
     return;
   }
 
-  let perfilAtivo = perfis.find((p) => p.selected === true) || perfis[0];
-  if (headerAvatarImg) headerAvatarImg.src = perfilAtivo.avatarUrl;
-  activeProfileId = perfilAtivo.id;
+  // Só carrega a coleção depois que o usuário escolhe um perfil
+  // nesta visita à aba. Antes disso, nenhum perfil entra sozinho.
+  const perfilAtivo = perfis.find((p) => p.id === activeProfileId);
+  if (!perfilAtivo) {
+    if (headerAvatarImg) headerAvatarImg.src = "";
+    return;
+  }
 
-  carregarColecaoDoPerfil(perfilAtivo.id);
+  if (headerAvatarImg) headerAvatarImg.src = perfilAtivo.avatarUrl;
+
+  if (loadedProfileId !== perfilAtivo.id) {
+    carregarColecaoDoPerfil(perfilAtivo.id);
+  }
 
   perfis.forEach((perfil) => {
     const isSelected = perfil.id === perfilAtivo.id;
@@ -232,7 +263,7 @@ function renderHeaderAndMenu(perfis) {
       .querySelector(".profile-item-info")
       .addEventListener("click", async () => {
         await selectProfileInFirebase(perfil.id);
-        window.location.reload();
+        enterProfile(perfil.id);
       });
 
     item.querySelector(".btn-menu-edit").addEventListener("click", (e) => {
@@ -251,6 +282,7 @@ function renderHeaderAndMenu(perfis) {
 
 // 4. CARREGAR A COLEÇÃO DO PERFIL ATIVO
 function carregarColecaoDoPerfil(perfilId) {
+  loadedProfileId = perfilId;
   if (activeProfileUnsubscribe) {
     activeProfileUnsubscribe();
     activeProfileUnsubscribe = null;
@@ -420,7 +452,6 @@ async function deleteItemFromFirebase(itemId) {
   try {
     const itemRef = doc(db, "perfis", activeProfileId, "dados_colecao", itemId);
     await deleteDoc(itemRef);
-    window.location.reload();
   } catch (error) {
     console.error("Erro ao apagar item:", error);
     alert("Não foi possível apagar o item.");
@@ -595,7 +626,6 @@ saveItemBtn?.addEventListener("click", async () => {
     }
 
     closeItemModal();
-    window.location.reload();
   } catch (error) {
     console.error("Erro ao salvar item:", error);
     alert("Erro ao salvar o item.");
@@ -747,29 +777,30 @@ saveProfileBtn?.addEventListener("click", async () => {
   if (editingProfileId) {
     const perfilRef = doc(db, "perfis", editingProfileId);
     await updateDoc(perfilRef, { name: nome, avatarUrl: selectedAvatarUrl });
-  } else {
-    const snapshot = await getDocs(profilesColRef);
-    for (const docSnap of snapshot.docs) {
-      await updateDoc(doc(db, "perfis", docSnap.id), { selected: false });
-    }
-
-    await addDoc(profilesColRef, {
-      name: nome,
-      avatarUrl: selectedAvatarUrl,
-      selected: true,
-      createdAt: Date.now(),
-    });
+    closeProfileModal();
+    return;
   }
 
+  const snapshot = await getDocs(profilesColRef);
+  for (const docSnap of snapshot.docs) {
+    await updateDoc(doc(db, "perfis", docSnap.id), { selected: false });
+  }
+
+  const newProfileRef = await addDoc(profilesColRef, {
+    name: nome,
+    avatarUrl: selectedAvatarUrl,
+    selected: true,
+    createdAt: Date.now(),
+  });
+
   closeProfileModal();
-  window.location.reload();
+  enterProfile(newProfileRef.id);
 });
 
 confirmDeleteBtn?.addEventListener("click", async () => {
   if (deletingProfileId) {
     await deleteDoc(doc(db, "perfis", deletingProfileId));
     closeDeleteModal();
-    window.location.reload();
   }
 });
 
