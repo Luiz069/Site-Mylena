@@ -1237,6 +1237,11 @@
         if (currentFilter) movies = movies.filter(m => m.status === currentFilter);
         if (currentSearchQuery) movies = movies.filter(m => m.name.toLowerCase().includes(currentSearchQuery));
 
+        if (movies.length === 0) {
+          movieGrid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; opacity:0.6; font-size: 0.85rem;">Nenhum filme encontrado com esse filtro.</p>`;
+          return;
+        }
+
         movieGrid.innerHTML = "";
 
         movies.forEach((movie) => {
@@ -1489,7 +1494,6 @@
         fecharPlayerMoto();
       }
     });
-    s
 
 
 
@@ -1529,7 +1533,10 @@
       discoverStatus.style.display = "block";
       discoverStatus.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><p>Buscando dezenas de sugestões...</p>`;
 
-      const ids = Array.from(selectedGenres).join(',');
+      // No TMDB, gêneros separados por vírgula exigem TODOS os gêneros
+      // ao mesmo tempo (AND) e quase não retornam nada. Com "|" basta
+      // UM deles (OR), que é o esperado de um filtro por gênero.
+      const ids = Array.from(selectedGenres).join('|');
 
       try {
         const savedIds = await getSavedMovieIds();
@@ -1537,7 +1544,7 @@
         // Faz chamadas concorrentes das 4 primeiras páginas (80 filmes)
         const totalPages = 4;
         const requests = Array.from({ length: totalPages }, (_, i) => {
-          const url = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&with_genres=${ids}&language=pt-BR&sort_by=popularity.desc&include_adult=false&page=${i + 1}`;
+          const url = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&with_genres=${encodeURIComponent(ids)}&language=pt-BR&sort_by=popularity.desc&include_adult=false&page=${i + 1}`;
           return fetch(url).then(r => r.json());
         });
 
