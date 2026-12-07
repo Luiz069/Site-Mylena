@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Batalha de Filmes</title>
+<link rel="icon" type="image/x-icon" href="/src/img/favcon/game.png" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #121214;
+    color: #f5f1e8;
+    font-family: "Plus Jakarta Sans", Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  .topbar { width: 100%; max-width: 480px; margin-bottom: 8px; }
+  .topbar a { color: #f5f1e8; text-decoration: none; font-size: 1rem; }
+  h1 { font-size: 1.7rem; text-align: center; margin: 8px 0 4px; }
+  h1 span { color: #e63946; }
+  .subtitle { text-align: center; opacity: .75; font-size: .9rem; margin-bottom: 20px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .card {
+    background: #1e1e26;
+    border: 1px solid #33333f;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 12px;
+  }
+  label { display: block; font-size: .85rem; opacity: .8; margin: 12px 0 6px; }
+  input[type="text"] {
+    width: 100%;
+    min-height: 52px;
+    font-size: 1.05rem;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid #444452;
+    background: #121214;
+    color: #f5f1e8;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: #e63946; }
+  .code-input { text-transform: uppercase; letter-spacing: .5em; text-align: center; font-size: 1.4rem !important; font-weight: bold; }
+  .btn {
+    width: 100%;
+    min-height: 56px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-top: 12px;
+    background: #e63946;
+    color: #fff;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.secondary { background: #2c2c38; color: #f5f1e8; border: 1px solid #444452; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .divider { text-align: center; opacity: .6; margin: 16px 0 4px; font-size: .85rem; }
+  .error { color: #ff6b6b; font-size: .9rem; margin-top: 10px; min-height: 1.2em; text-align: center; }
+  .hint { font-size: .85rem; opacity: .7; text-align: center; margin-top: 12px; line-height: 1.5; }
+  .room-code {
+    font-size: 3rem;
+    font-weight: 900;
+    letter-spacing: .35em;
+    text-align: center;
+    color: #ffd166;
+    margin: 12px 0;
+  }
+  .waiting-msg { text-align: center; font-size: 1rem; line-height: 1.5; }
+  .spinner { font-size: 2rem; text-align: center; margin: 16px 0; animation: spin 1.2s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .scoreboard {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #1e1e26;
+    border: 1px solid #33333f;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .player-box { flex: 1; text-align: center; }
+  .player-box .pname { font-size: .95rem; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-box .pscore { font-size: 1.5rem; font-weight: 900; color: #ffd166; }
+  .player-box.me .pname { color: #e63946; }
+  .vs { font-weight: 900; opacity: .6; }
+  .round-info { text-align: center; font-size: .9rem; opacity: .8; margin-bottom: 8px; }
+  .timer-bar { height: 10px; background: #2c2c38; border-radius: 6px; overflow: hidden; margin-bottom: 6px; }
+  .timer-fill { height: 100%; background: #2ec4b6; width: 100%; transition: width .2s linear; }
+  .timer-fill.low { background: #e63946; }
+  .timer-text { text-align: center; font-size: 1.4rem; font-weight: 900; margin-bottom: 12px; }
+  .poster { width: 100%; max-height: 320px; object-fit: contain; border-radius: 14px; background: #000; }
+  .question-text { font-size: 1.3rem; font-weight: bold; text-align: center; line-height: 1.4; margin: 16px 0; }
+  .options { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .option-btn {
+    min-height: 56px;
+    font-size: 1rem;
+    text-align: left;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid #444452;
+    background: #2c2c38;
+    color: #f5f1e8;
+    cursor: pointer;
+  }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.picked { border-color: #ffd166; background: #3a3220; }
+  .option-btn.correct { border-color: #2ec4b6; background: #123f3a; }
+  .option-btn.wrong-picked { border-color: #e63946; background: #471b1e; }
+  .result-line { text-align: center; font-size: 1rem; line-height: 1.6; }
+  .result-line b { color: #ffd166; }
+  .winner-title { font-size: 2rem; text-align: center; margin: 12px 0; }
+  .final-score { font-size: 1.4rem; text-align: center; margin: 8px 0 16px; line-height: 1.6; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.85);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  }
+  .overlay.active { display: flex; }
+  .overlay .card { width: 100%; max-width: 420px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="topbar"><a href="/html/game.html">&#8592; Jogos</a></div>
+<div class="wrap">
+  <h1>Batalha de <span>Filmes</span></h1>
+  <p class="subtitle">Quem acerta mais? Duelo 1 contra 1, online.</p>
+
+  <!-- TELA INICIAL -->
+  <div id="screen-home" class="screen active">
+    <div class="card">
+      <label for="name-input">Seu nome</label>
+      <input type="text" id="name-input" placeholder="Ex: Luiz" maxlength="12" autocomplete="off" />
+      <button class="btn" id="create-btn">Criar sala</button>
+      <div class="divider">&mdash; ou entre numa sala &mdash;</div>
+      <label for="code-input">Código da sala</label>
+      <input type="text" id="code-input" class="code-input" placeholder="ABCD" maxlength="4" autocomplete="off" />
+      <button class="btn secondary" id="join-btn">Entrar na sala</button>
+      <p class="error" id="home-error"></p>
+    </div>
+    <p class="hint">São 10 rodadas. Em cada uma, os dois veem o mesmo cartaz de filme e escolhem o título certo. Acerto vale 100 pontos + 10 por segundo restante. Quem fizer mais pontos vence.</p>
+  </div>
+
+  <!-- TELA DE ESPERA -->
+  <div id="screen-waiting" class="screen">
+    <div class="card">
+      <p class="waiting-msg">Envie o código para seu oponente</p>
+      <div class="room-code" id="waiting-code">----</div>
+      <p class="waiting-msg" id="waiting-status"><span class="spinner">&#8635;</span><br />Aguardando o oponente entrar...</p>
+      <button class="btn secondary" id="cancel-wait-btn">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- TELA DO JOGO -->
+  <div id="screen-game" class="screen">
+    <div class="scoreboard">
+      <div class="player-box" id="box-p1"><div class="pname" id="name-p1">-</div><div class="pscore" id="score-p1">0</div></div>
+      <div class="vs">VS</div>
+      <div class="player-box" id="box-p2"><div class="pname" id="name-p2">-</div><div class="pscore" id="score-p2">0</div></div>
+    </div>
+    <p class="round-info" id="round-info">Rodada 1/10</p>
+    <div id="question-area">
+      <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+      <div class="timer-text" id="timer-text">15s</div>
+      <img class="poster" id="question-poster" src="" alt="Cartaz do filme" style="display:none" />
+      <p class="question-text" id="question-text" style="display:none"></p>
+      <div class="options" id="options"></div>
+    </div>
+    <div id="result-area" style="display:none">
+      <div class="card"><div class="result-line" id="result-line"></div></div>
+      <p class="hint" id="next-round-hint">Próxima rodada em instantes...</p>
+    </div>
+    <button class="btn secondary" id="leave-game-btn">Sair da sala</button>
+  </div>
+
+  <!-- TELA FINAL -->
+  <div id="screen-end" class="screen">
+    <div class="card">
+      <div class="winner-title" id="winner-title">Fim de jogo!</div>
+      <p class="final-score" id="final-score"></p>
+      <button class="btn" id="rematch-btn" style="display:none">Revanche</button>
+      <p class="hint" id="rematch-wait" style="display:none">Aguardando o anfitrião iniciar a revanche...</p>
+      <button class="btn secondary" id="exit-end-btn">Sair</button>
+    </div>
+  </div>
+</div>
+
+<!-- AVISO DE DESCONEXÃO -->
+<div class="overlay" id="disconnect-overlay">
+  <div class="card">
+    <h2 style="margin-bottom:12px">Oponente desconectou</h2>
+    <p style="line-height:1.5; opacity:.85">Seu oponente saiu da partida. A batalha foi encerrada.</p>
+    <button class="btn" id="disconnect-ok-btn">Voltar ao início</button>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+  import {
+    getDatabase, ref, set, get, update, remove, onValue, off, onDisconnect,
+  } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
+
+  // Mesma configuração do projeto (html/filme.html)
+  const firebaseConfig = {
+    apiKey: "AIzaSyCTbJtWVxYAEFrei687-z3-p7urqLsdIU8",
+    authDomain: "filmes-salvos.firebaseapp.com",
+    databaseURL: "https://filmes-salvos-default-rtdb.firebaseio.com",
+    projectId: "filmes-salvos",
+    storageBucket: "filmes-salvos.firebasestorage.app",
+    messagingSenderId: "155114516613",
+    appId: "1:155114516613:web:f0333b9391a7851ad1b9ec",
+  };
+  const API_KEY = "29fa8018e3a64630c52814108ebee6fb";
+  const BASE_IMAGE_URL = "https://image.tmdb.org/t/p/w300";
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const TOTAL_ROUNDS = 10;
+  const RESULT_SECONDS = 3;
+
+  // __PURE_LOGIC_START__
+  const ROUND_SECONDS = 15;
+  function calcPoints(correct, timeLeft) {
+    if (!correct) return 0;
+    const t = Math.max(0, Math.min(ROUND_SECONDS, Math.floor(timeLeft)));
+    return 100 + 10 * t;
+  }
+  function timeLeftSeconds(roundEndsAt, nowMs) {
+    return Math.max(0, Math.ceil((roundEndsAt - nowMs) / 1000));
+  }
+  function buildOptions(correctTitle, wrongTitles) {
+    const options = [correctTitle, ...wrongTitles.slice(0, 3)];
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    return { options, correctIndex: options.indexOf(correctTitle) };
+  }
+  function determineWinner(score1, score2) {
+    if (score1 > score2) return "p1";
+    if (score2 > score1) return "p2";
+    return "draw";
+  }
+  function makeRoomCode() {
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    let code = "";
+    for (let i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)];
+    return code;
+  }
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  // __PURE_LOGIC_END__
+
+  // Banco reserva caso o TMDB falhe (perguntas de texto)
+  const FALLBACK_QUESTIONS = [
+    { type: "text", question: "Qual filme tem um tubarão que aterroriza uma praia?", options: ["Tubarão", "Procurando Nemo", "Aquaman", "Moana"], correctIndex: 0 },
+    { type: "text", question: "Em qual filme um menino é deixado sozinho em casa no Natal?", options: ["Esqueceram de Mim", "O Grinch", "Um Príncipe em Nova York", "Os Goonies"], correctIndex: 0 },
+    { type: "text", question: "Qual filme traz o personagem Jack Sparrow?", options: ["Piratas do Caribe", "Mestre dos Mares", "A Ilha do Tesouro", "O Náufrago"], correctIndex: 0 },
+    { type: "text", question: "Qual filme é sobre um brinquedo cowboy chamado Woody?", options: ["Toy Story", "Carros", "Shrek", "Monstros S.A."], correctIndex: 0 },
+    { type: "text", question: "Em qual filme Neo descobre que vive numa simulação?", options: ["Matrix", "O Exterminador do Futuro", "Avatar", "Interestelar"], correctIndex: 0 },
+    { type: "text", question: "Qual filme conta a história do navio Titanic?", options: ["Titanic", "Ponte para Terabítia", "O Barco", "Maré Alta"], correctIndex: 0 },
+    { type: "text", question: "Qual filme tem um ogro verde que vive num pântano?", options: ["Shrek", "A Bela e a Fera", "O Senhor dos Anéis", "Valente"], correctIndex: 0 },
+    { type: "text", question: "Em qual filme um palhaço chamado Pennywise assusta crianças?", options: ["It: A Coisa", "Corra!", "Invocação do Mal", "O Iluminado"], correctIndex: 0 },
+    { type: "text", question: "Qual filme traz o mago Harry Potter pela primeira vez?", options: ["Harry Potter e a Pedra Filosofal", "Harry Potter e o Prisioneiro de Azkaban", "Percy Jackson", "As Crônicas de Nárnia"], correctIndex: 0 },
+    { type: "text", question: "Em qual filme um robô chamado WALL-E limpa a Terra?", options: ["WALL-E", "Robôs", "Big Hero 6", "O Gigante de Ferro"], correctIndex: 0 },
+    { type: "text", question: "Qual filme é sobre um leão chamado Simba?", options: ["O Rei Leão", "Madagascar", "Kung Fu Panda", "A Era do Gelo"], correctIndex: 0 },
+    { type: "text", question: "Em qual filme uma boneca chamada Annabelle é possuída?", options: ["Annabelle", "Chucky", "A Freira", "O Chamado"], correctIndex: 0 },
+    { type: "text", question: "Qual filme traz o herói Homem-Aranha em Nova York?", options: ["Homem-Aranha", "Batman", "Superman", "Homem de Ferro"], correctIndex: 0 },
+    { type: "text", question: "Em qual filme um grupo de amigos caça fantasmas com armadilhas?", options: ["Os Caça-Fantasmas", "Scooby-Doo", "Hotel Transilvânia", "Casper"], correctIndex: 0 },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  function showScreen(name) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    $("screen-" + name).classList.add("active");
+  }
+
+  let myRole = null; // "p1" | "p2"
+  let myName = "";
+  let roomCode = "";
+  let roomRef = null;
+  let roomCache = null;
+  let matchStarted = false;
+  let answeredRound = 0;
+  let hostTick = null;
+  let advanceTimer = null;
+  let countdownTick = null;
+
+  const roomPath = () => `batalha_filmes/${roomCode}`;
+
+  function stopTimers() {
+    if (hostTick) { clearInterval(hostTick); hostTick = null; }
+    if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+    if (countdownTick) { clearInterval(countdownTick); countdownTick = null; }
+  }
+
+  // ---------- MONTAGEM DAS PERGUNTAS (só o anfitrião) ----------
+  async function buildQuestions() {
+    try {
+      const urls = [1, 2].map((p) =>
+        `https://api.themoviedb.org/3/movie/popular?api_key=${API_KEY}&language=pt-BR&page=${p}`);
+      const datas = await Promise.all(urls.map((u) => fetch(u).then((r) => {
+        if (!r.ok) throw new Error("TMDB HTTP " + r.status);
+        return r.json();
+      })));
+      const pool = [];
+      const seen = new Set();
+      datas.forEach((d) => (d.results || []).forEach((m) => {
+        if (m.poster_path && m.title && !seen.has(m.id)) { seen.add(m.id); pool.push(m); }
+      }));
+      if (pool.length < 13) throw new Error("Poucos filmes com cartaz");
+      const chosen = shuffle(pool).slice(0, TOTAL_ROUNDS);
+      return chosen.map((movie) => {
+        const wrongs = shuffle(pool.filter((m) => m.id !== movie.id)).slice(0, 3).map((m) => m.title);
+        const built = buildOptions(movie.title, wrongs);
+        return { type: "poster", poster: BASE_IMAGE_URL + movie.poster_path, title: movie.title, options: built.options, correctIndex: built.correctIndex };
+      });
+    } catch (err) {
+      console.warn("TMDB falhou, usando banco reserva:", err);
+      return shuffle(FALLBACK_QUESTIONS).slice(0, TOTAL_ROUNDS).map((q) => ({ ...q }));
+    }
+  }
+
+  // ---------- CRIAR / ENTRAR ----------
+  function validName() {
+    const name = $("name-input").value.trim();
+    if (!name) { $("home-error").textContent = "Digite seu nome para jogar."; return null; }
+    return name;
+  }
+
+  $("create-btn").addEventListener("click", async () => {
+    const name = validName();
+    if (!name) return;
+    $("home-error").textContent = "";
+    $("create-btn").disabled = true;
+    try {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = makeRoomCode();
+        const snap = await get(ref(db, `batalha_filmes/${code}`));
+        if (snap.exists()) continue;
+        roomCode = code;
+        myName = name;
+        myRole = "p1";
+        roomRef = ref(db, roomPath());
+        await set(roomRef, {
+          status: "waiting", round: 0, totalRounds: TOTAL_ROUNDS,
+          phase: "waiting", roundEndsAt: 0, questions: [], answers: {},
+          players: { p1: { name, score: 0 } },
+          winner: null, createdAt: Date.now(),
+        });
+        await onDisconnect(roomRef).remove();
+        listenRoom();
+        $("waiting-code").textContent = roomCode;
+        $("waiting-status").innerHTML = '<span class="spinner">&#8635;</span><br />Aguardando o oponente entrar...';
+        showScreen("waiting");
+        return;
+      }
+      $("home-error").textContent = "Não consegui criar a sala. Tente de novo.";
+    } catch (err) {
+      console.error(err);
+      $("home-error").textContent = "Erro de conexão. Verifique a internet e tente de novo.";
+    } finally {
+      $("create-btn").disabled = false;
+    }
+  });
+
+  $("join-btn").addEventListener("click", async () => {
+    const name = validName();
+    if (!name) return;
+    const code = $("code-input").value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(code)) { $("home-error").textContent = "Digite o código de 4 letras da sala."; return; }
+    $("home-error").textContent = "";
+    $("join-btn").disabled = true;
+    try {
+      const snap = await get(ref(db, `batalha_filmes/${code}`));
+      if (!snap.exists()) { $("home-error").textContent = "Sala não encontrada. Confira o código."; return; }
+      const room = snap.val();
+      if (room.status !== "waiting") { $("home-error").textContent = "Essa partida já começou."; return; }
+      if (room.players && room.players.p2) { $("home-error").textContent = "Essa sala já está cheia."; return; }
+      roomCode = code;
+      myName = name;
+      myRole = "p2";
+      roomRef = ref(db, roomPath());
+      await update(roomRef, { players: { ...room.players, p2: { name, score: 0 } } });
+      await onDisconnect(ref(db, `${roomPath()}/players/p2`)).remove();
+      listenRoom();
+    } catch (err) {
+      console.error(err);
+      $("home-error").textContent = "Erro de conexão. Verifique a internet e tente de novo.";
+    } finally {
+      $("join-btn").disabled = false;
+    }
+  });
+
+  // ---------- ESCUTA DA SALA ----------
+  function listenRoom() {
+    if (roomUnsub) roomUnsub();
+    roomUnsub = onValue(roomRef, (snap) => {
+      if (!snap.exists()) {
+        // Sala apagada (anfitrião saiu): voltar ao início com aviso.
+        if (roomCode) {
+          stopTimers();
+          cleanupLocal();
+          $("home-error").textContent = "A sala foi encerrada.";
+          showScreen("home");
+        }
+        return;
+      }
+      roomCache = snap.val();
+      render(roomCache);
+    });
+  }
+  let roomUnsub = null;
+
+  function opponentRole() { return myRole === "p1" ? "p2" : "p1"; }
+
+  function render(room) {
+    if (!room) return;
+    if (room.status === "waiting") {
+      showScreen("waiting");
+      $("waiting-code").textContent = roomCode;
+      if (room.players && room.players.p2) {
+        $("waiting-status").innerHTML = "Oponente entrou! Preparando as perguntas...";
+      }
+      if (myRole === "p1" && room.players && room.players.p2 && !matchStarted) {
+        matchStarted = true;
+        startMatch();
+      }
+      return;
+    }
+    if (room.status === "playing") {
+      // Oponente saiu no meio da partida?
+      if (room.players && !room.players[opponentRole()]) {
+        $("disconnect-overlay").classList.add("active");
+        stopTimers();
+        return;
+      }
+      $("disconnect-overlay").classList.remove("active");
+      showScreen("game");
+      renderGame(room);
+      if (myRole === "p1" && !hostTick) startHostTick();
+      return;
+    }
+    if (room.status === "finished") {
+      stopTimers();
+      showScreen("end");
+      const p1 = room.players.p1 || { name: "Jogador 1", score: 0 };
+      const p2 = room.players.p2 || { name: "Jogador 2", score: 0 };
+      const w = room.winner;
+      $("winner-title").textContent =
+        w === "draw" ? "Empate!" : `🏆 ${w === "p1" ? p1.name : p2.name} venceu!`;
+      $("final-score").innerHTML = `${p1.name}: <b>${p1.score}</b> pontos<br>${p2.name}: <b>${p2.score}</b> pontos`;
+      $("rematch-btn").style.display = myRole === "p1" ? "block" : "none";
+      $("rematch-wait").style.display = myRole === "p1" ? "none" : "block";
+      return;
+    }
+  }
+
+  function renderGame(room) {
+    const p1 = room.players.p1 || { name: "-", score: 0 };
+    const p2 = room.players.p2 || { name: "-", score: 0 };
+    $("name-p1").textContent = p1.name;
+    $("score-p1").textContent = p1.score;
+    $("name-p2").textContent = p2.name;
+    $("score-p2").textContent = p2.score;
+    $("box-p1").classList.toggle("me", myRole === "p1");
+    $("box-p2").classList.toggle("me", myRole === "p2");
+    $("round-info").textContent = `Rodada ${room.round}/${room.totalRounds}`;
+    const q = room.questions && room.questions[room.round - 1];
+    if (!q) return;
+    if (room.phase === "question") {
+      $("question-area").style.display = "block";
+      $("result-area").style.display = "none";
+      if (q.type === "poster") {
+        $("question-poster").src = q.poster;
+        $("question-poster").style.display = "block";
+        $("question-text").style.display = "none";
+      } else {
+        $("question-poster").style.display = "none";
+        $("question-text").textContent = q.question;
+        $("question-text").style.display = "block";
+      }
+      const opts = $("options");
+      opts.innerHTML = "";
+      const myAnswer = room.answers && room.answers[room.round] && room.answers[room.round][myRole];
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        if (myAnswer) {
+          btn.disabled = true;
+          if (idx === myAnswer.choice) btn.classList.add("picked");
+        } else {
+          btn.onclick = () => submitAnswer(idx);
+        }
+        opts.appendChild(btn);
+      });
+      startCountdown(room.roundEndsAt);
+    } else if (room.phase === "result") {
+      $("question-area").style.display = "none";
+      $("result-area").style.display = "block";
+      if (countdownTick) { clearInterval(countdownTick); countdownTick = null; }
+      const answers = (room.answers && room.answers[room.round]) || {};
+      const a1 = answers.p1, a2 = answers.p2;
+      const correctText = q.options[q.correctIndex];
+      const line = (label, a) => {
+        if (!a) return `${label}: sem resposta (0 pts)`;
+        return `${label}: ${a.correct ? "acertou ✅" : "errou ❌"} — ${a.points} pts`;
+      };
+      $("result-line").innerHTML =
+        `Resposta certa: <b>${correctText}</b><br>` +
+        `${line(p1.name, a1)}<br>${line(p2.name, a2)}`;
+    }
+  }
+
+  function startCountdown(roundEndsAt) {
+    if (countdownTick) clearInterval(countdownTick);
+    const updateTimer = () => {
+      const left = timeLeftSeconds(roundEndsAt, Date.now());
+      $("timer-text").textContent = left + "s";
+      const fill = $("timer-fill");
+      fill.style.width = Math.max(0, (left / ROUND_SECONDS) * 100) + "%";
+      fill.classList.toggle("low", left <= 5);
+    };
+    updateTimer();
+    countdownTick = setInterval(updateTimer, 200);
+  }
+
+  // ---------- RESPONDER ----------
+  async function submitAnswer(choiceIdx) {
+    if (!roomCache || roomCache.status !== "playing" || roomCache.phase !== "question") return;
+    if (answeredRound === roomCache.round) return;
+    const left = timeLeftSeconds(roomCache.roundEndsAt, Date.now());
+    if (left <= 0) return;
+    const q = roomCache.questions[roomCache.round - 1];
+    const correct = choiceIdx === q.correctIndex;
+    answeredRound = roomCache.round;
+    try {
+      await set(ref(db, `${roomPath()}/answers/${roomCache.round}/${myRole}`), {
+        choice: choiceIdx, correct, timeLeft: left, points: calcPoints(correct, left),
+      });
+    } catch (err) { console.error("Erro ao enviar resposta:", err); }
+  }
+
+  // ---------- ANFITRIÃO COMANDA O JOGO ----------
+  async function startMatch() {
+    $("waiting-status").innerHTML = "Oponente entrou! Preparando as perguntas...";
+    const questions = await buildQuestions();
+    if (!roomCache || roomCache.status !== "waiting") return;
+    await update(roomRef, {
+      questions, status: "playing", round: 1, phase: "question",
+      roundEndsAt: Date.now() + ROUND_SECONDS * 1000, winner: null,
+    });
+  }
+
+  function startHostTick() {
+    if (hostTick) return;
+    hostTick = setInterval(async () => {
+      const room = roomCache;
+      if (!room || room.status !== "playing" || room.phase !== "question") return;
+      const answers = (room.answers && room.answers[room.round]) || {};
+      const bothAnswered = answers.p1 && answers.p2;
+      const timeUp = Date.now() >= room.roundEndsAt;
+      if (bothAnswered || timeUp) await finalizeRound(room);
+    }, 500);
+  }
+
+  async function finalizeRound(room) {
+    const round = room.round;
+    const answers = (room.answers && room.answers[round]) || {};
+    const p1 = room.players.p1, p2 = room.players.p2;
+    const s1 = (p1 ? p1.score : 0) + (answers.p1 ? answers.p1.points : 0);
+    const s2 = (p2 ? p2.score : 0) + (answers.p2 ? answers.p2.points : 0);
+    await update(roomRef, {
+      "players/p1/score": s1, "players/p2/score": s2, phase: "result",
+    });
+    if (advanceTimer) clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(async () => {
+      const cur = roomCache;
+      if (!cur || cur.status !== "playing" || cur.phase !== "result" || cur.round !== round) return;
+      if (round >= TOTAL_ROUNDS) {
+        const winner = determineWinner(s1, s2);
+        await update(roomRef, { status: "finished", winner });
+      } else {
+        await update(roomRef, {
+          round: round + 1, phase: "question",
+          roundEndsAt: Date.now() + ROUND_SECONDS * 1000,
+        });
+      }
+    }, RESULT_SECONDS * 1000);
+  }
+
+  // ---------- REVANCHE / SAIR ----------
+  $("rematch-btn").addEventListener("click", async () => {
+    if (myRole !== "p1") return;
+    $("rematch-btn").disabled = true;
+    try {
+      const questions = await buildQuestions();
+      answeredRound = 0;
+      await update(roomRef, {
+        questions, answers: {}, status: "playing", round: 1, phase: "question",
+        roundEndsAt: Date.now() + ROUND_SECONDS * 1000, winner: null,
+        "players/p1/score": 0, "players/p2/score": 0,
+      });
+    } catch (err) { console.error("Erro na revanche:", err); }
+    $("rematch-btn").disabled = false;
+  });
+
+  async function leaveRoom() {
+    stopTimers();
+    $("disconnect-overlay").classList.remove("active");
+    if (roomRef && roomCode) {
+      try {
+        if (myRole === "p1") {
+          await onDisconnect(roomRef).cancel();
+          await remove(roomRef);
+        } else if (myRole === "p2") {
+          await onDisconnect(ref(db, `${roomPath()}/players/p2`)).cancel();
+          await remove(ref(db, `${roomPath()}/players/p2`));
+        }
+      } catch (err) { console.error("Erro ao sair:", err); }
+    }
+    cleanupLocal();
+    $("name-input").value = myName;
+    $("code-input").value = "";
+    $("home-error").textContent = "";
+    showScreen("home");
+  }
+
+  function cleanupLocal() {
+    if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+    roomRef = null; roomCode = ""; roomCache = null;
+    myRole = null; matchStarted = false; answeredRound = 0;
+  }
+
+  $("cancel-wait-btn").addEventListener("click", leaveRoom);
+  $("leave-game-btn").addEventListener("click", leaveRoom);
+  $("exit-end-btn").addEventListener("click", leaveRoom);
+  $("disconnect-ok-btn").addEventListener("click", leaveRoom);
+</script>
+</body>
+</html>
