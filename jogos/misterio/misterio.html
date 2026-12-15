@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/x-icon" href="/src/img/favcon/game.png" />
+<title>Antes da Meia-Noite — mistério para dois</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root{ --bg:#0d1117; --painel:#161c26; --painel2:#1e2735; --texto:#f2ead9; --suave:#b8c0cf; --vermelho:#c8402e; --ambar:#e8a33d; --teal:#2ec4b6; --borda:#33415599; }
+  body{ background:var(--bg); color:var(--texto); font-family:"Segoe UI",system-ui,Arial,sans-serif; min-height:100dvh; }
+  button{ font-family:inherit; cursor:pointer; }
+  .topbar{ display:flex; align-items:center; gap:10px; padding:8px 14px; background:#0a0e14; border-bottom:1px solid var(--borda); flex-wrap:wrap; }
+  .topbar a{ color:var(--suave); text-decoration:none; font-size:.95rem; }
+  .topbar h1{ font-size:1.05rem; letter-spacing:.04em; } .topbar h1 span{ color:var(--ambar); }
+  .chip{ background:var(--painel2); border:1px solid var(--borda); border-radius:999px; padding:4px 11px; font-size:.82rem; color:var(--suave); }
+  .chip b{ color:var(--texto); }
+  #relogio.perto{ color:#ffb3a7; border-color:var(--vermelho); }
+  #salvo{ margin-left:auto; font-size:.78rem; color:#7ee2c8; opacity:.85; transition:opacity .4s; }
+  .tela{ display:none; } .tela.ativa{ display:block; }
+  /* ---------- início / customização ---------- */
+  .inicio{ max-width:980px; margin:0 auto; padding:18px 14px 40px; }
+  .hero{ position:relative; border-radius:18px; overflow:hidden; border:1px solid var(--borda); margin-bottom:16px; }
+  .hero img{ width:100%; height:300px; object-fit:cover; display:block; filter:brightness(.82); }
+  .hero .titulo{ position:absolute; left:0; right:0; bottom:0; padding:44px 20px 16px; background:linear-gradient(transparent,#0d1117e8); }
+  .hero h2{ font-size:2.1rem; text-shadow:0 2px 14px #000; } .hero p{ color:#e8dfc9; max-width:640px; line-height:1.5; margin-top:4px; }
+  .grade{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media(max-width:760px){ .grade{ grid-template-columns:1fr; } .hero img{ height:210px; } .hero h2{ font-size:1.6rem; } }
+  .cartao{ background:var(--painel); border:1px solid var(--borda); border-radius:16px; padding:18px; }
+  .cartao h3{ margin-bottom:12px; font-size:1.05rem; }
+  label.rotulo{ display:block; font-size:.82rem; color:var(--suave); margin:12px 0 6px; }
+  input[type=text]{ width:100%; min-height:50px; font-size:1.05rem; padding:10px 13px; border-radius:11px; border:1px solid #475569; background:#0b1018; color:var(--texto); outline:none; }
+  input.codigo{ text-transform:uppercase; letter-spacing:.45em; text-align:center; font-size:1.35rem; font-weight:800; }
+  .btn{ width:100%; min-height:54px; font-size:1.02rem; font-weight:700; border:none; border-radius:12px; margin-top:12px; background:var(--vermelho); color:#fff; padding:10px; }
+  .btn:active{ transform:scale(.985); } .btn:disabled{ opacity:.45; cursor:default; }
+  .btn.sec{ background:var(--painel2); color:var(--texto); border:1px solid #475569; }
+  .btn.ambar{ background:var(--ambar); color:#231603; }
+  .erro{ color:#ff8f7d; font-size:.9rem; min-height:1.2em; margin-top:10px; text-align:center; }
+  .dica{ font-size:.86rem; color:var(--suave); line-height:1.55; margin-top:10px; }
+  .custom-flex{ display:flex; gap:16px; align-items:flex-start; }
+  .preview{ flex:0 0 128px; text-align:center; }
+  .preview .moldura{ background:radial-gradient(circle at 50% 30%,#2b3a4f,#141c28); border:1px solid var(--borda); border-radius:14px; padding:8px 4px 0; overflow:hidden; }
+  .preview .nome-prev{ font-weight:700; margin-top:7px; font-size:.92rem; word-break:break-word; }
+  .opcoes-custom{ flex:1; min-width:0; }
+  .grupo{ margin-bottom:10px; } .grupo .rotulo{ margin-top:0; }
+  .bolinhas{ display:flex; gap:7px; flex-wrap:wrap; }
+  .bolinha{ width:34px; height:34px; border-radius:50%; border:3px solid transparent; outline:1px solid #ffffff33; }
+  .bolinha.sel{ border-color:#fff; transform:scale(1.12); }
+  .pílulas{ display:flex; gap:6px; flex-wrap:wrap; }
+  .pilula{ background:var(--painel2); color:var(--texto); border:1px solid #475569; border-radius:999px; padding:7px 12px; font-size:.86rem; }
+  .pilula.sel{ background:var(--ambar); color:#231603; border-color:var(--ambar); font-weight:700; }
+  /* ---------- sala de espera ---------- */
+  .espera{ max-width:860px; margin:0 auto; padding:22px 14px 40px; text-align:center; }
+  .codigo-sala{ font-size:3.2rem; font-weight:900; letter-spacing:.35em; color:var(--ambar); margin:8px 0 2px; text-indent:.35em; }
+  .jogadores{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 0; text-align:left; }
+  @media(max-width:640px){ .jogadores{ grid-template-columns:1fr; } }
+  .jogador{ background:var(--painel); border:1px solid var(--borda); border-radius:16px; padding:16px; display:flex; gap:14px; align-items:center; }
+  .jogador .moldura{ flex:0 0 92px; background:radial-gradient(circle at 50% 30%,#2b3a4f,#141c28); border-radius:12px; overflow:hidden; padding-top:6px; }
+  .jogador h4{ font-size:1.05rem; } .jogador .status{ font-size:.85rem; color:var(--suave); margin-top:3px; }
+  .ponto{ display:inline-block; width:9px; height:9px; border-radius:50%; background:#64748b; margin-right:5px; }
+  .ponto.on{ background:#34d399; }
+  /* ---------- jogo ---------- */
+  .jogo{ display:none; } .jogo.ativo{ display:grid; grid-template-columns:minmax(0,1fr) 430px; height:calc(100dvh - 49px); }
+  .cena-wrap{ position:relative; overflow:hidden; background:#000; min-height:300px; }
+  .cena-wrap>img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .cena-wrap .vinheta{ position:absolute; inset:0; background:linear-gradient(180deg,#0006,transparent 26%,transparent 68%,#000a); pointer-events:none; }
+  .capitulo-banner{ position:absolute; top:14px; left:14px; background:#0d1117cc; border:1px solid var(--borda); border-left:4px solid var(--ambar); border-radius:10px; padding:8px 13px; }
+  .capitulo-banner .num{ font-size:.72rem; letter-spacing:.22em; color:var(--ambar); font-weight:800; }
+  .capitulo-banner .nome{ font-size:1.15rem; font-weight:800; }
+  .figuras{ position:absolute; left:16px; bottom:10px; display:flex; gap:6px; align-items:flex-end; }
+  .figura{ text-align:center; filter:drop-shadow(0 6px 8px #000c); transition:transform .3s, opacity .3s; }
+  .figura .etiqueta{ background:#0d1117d9; border:1px solid var(--borda); border-radius:999px; font-size:.72rem; padding:2px 9px; display:inline-block; margin-top:-6px; position:relative; }
+  .figura.falando{ transform:translateY(-6px) scale(1.06); }
+  .figura.falando .etiqueta{ border-color:var(--ambar); color:var(--ambar); }
+  .ultima{ position:absolute; right:14px; bottom:12px; max-width:46%; background:#0d1117cc; border:1px solid var(--borda); border-radius:10px; padding:8px 12px; font-size:.82rem; color:var(--suave); }
+  .painel{ background:var(--painel); border-left:1px solid var(--borda); display:flex; flex-direction:column; min-height:0; }
+  .painel-topo{ display:flex; gap:8px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--borda); flex-wrap:wrap; }
+  .vez{ font-size:.86rem; font-weight:700; } .vez .quem{ color:var(--ambar); }
+  .mini-btn{ background:var(--painel2); color:var(--texto); border:1px solid #475569; border-radius:999px; padding:6px 12px; font-size:.82rem; }
+  .falas{ flex:1; overflow-y:auto; padding:16px 18px; min-height:120px; }
+  .fala{ display:flex; gap:12px; margin-bottom:16px; animation:surge .35s ease; }
+  @keyframes surge{ from{opacity:0; transform:translateY(6px)} to{opacity:1} }
+  .fala .retrato{ flex:0 0 58px; width:58px; height:58px; border-radius:10px; overflow:hidden; border:2px solid #475569; background:#22304a; }
+  .fala .retrato img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .fala .retrato svg{ width:100%; height:100%; display:block; }
+  .fala .quem{ font-size:.78rem; font-weight:900; letter-spacing:.14em; text-transform:uppercase; color:var(--ambar); margin-bottom:3px; }
+  .fala .texto{ line-height:1.62; font-size:1.02rem; }
+  .fala.narrador .texto{ color:#d9d2bd; font-style:italic; }
+  .fala.antiga{ opacity:.45; }
+  .acoes{ border-top:1px solid var(--borda); padding:14px; background:#111826; }
+  .continuar{ width:100%; min-height:52px; border:none; border-radius:11px; background:var(--vermelho); color:#fff; font-size:1rem; font-weight:800; letter-spacing:.18em; }
+  .continuar:disabled{ opacity:.45; cursor:default; }
+  .escolha{ width:100%; text-align:left; background:var(--painel2); color:var(--texto); border:1px solid #475569; border-left:4px solid var(--ambar); border-radius:11px; padding:13px 15px; font-size:.98rem; line-height:1.45; margin-bottom:9px; }
+  .escolha:hover:not(:disabled){ border-color:var(--ambar); background:#263248; }
+  .escolha:disabled{ opacity:.5; cursor:default; }
+  .escolha .custo{ float:right; font-size:.76rem; color:var(--suave); margin-left:10px; }
+  .escolha.trancada{ border-left-color:#64748b; }
+  .aguardando{ text-align:center; color:var(--suave); padding:12px 6px; line-height:1.55; }
+  .spinner{ display:inline-block; animation:gira 1.2s linear infinite; font-size:1.2rem; }
+  @keyframes gira{ to{ transform:rotate(360deg);} }
+  .fim-stats{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  @media(max-width:860px){
+    .jogo.ativo{ grid-template-columns:1fr; grid-template-rows:38dvh minmax(0,1fr); height:calc(100dvh - 49px); }
+    .painel{ border-left:none; border-top:1px solid var(--borda); }
+    .figuras .figura svg{ height:104px !important; }
+    .ultima{ display:none; }
+  }
+  /* modal pistas/menu */
+  .modal-fundo{ display:none; position:fixed; inset:0; background:#000b; z-index:50; align-items:center; justify-content:center; padding:18px; }
+  .modal-fundo.ativo{ display:flex; }
+  .modal{ background:var(--painel); border:1px solid var(--borda); border-radius:16px; max-width:480px; width:100%; padding:20px; max-height:86dvh; overflow-y:auto; }
+  .modal h3{ margin-bottom:12px; }
+  .pista-item{ display:flex; gap:11px; padding:10px 0; border-bottom:1px solid #ffffff14; align-items:flex-start; }
+  .pista-item .icone{ font-size:1.35rem; }
+  .pista-item b{ display:block; } .pista-item span{ color:var(--suave); font-size:.88rem; line-height:1.45; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="/html/game.html">&#8592; Jogos</a>
+  <h1>Antes da <span>Meia-Noite</span></h1>
+  <span class="chip" id="chip-capitulo" style="display:none"></span>
+  <span class="chip" id="relogio" style="display:none"></span>
+  <span id="salvo"></span>
+</header>
+
+<!-- INÍCIO -->
+<section class="tela ativa" id="tela-inicio">
+  <div class="inicio">
+    <div class="hero">
+      <img id="hero-img" alt="" />
+      <div class="titulo">
+        <h2>Antes da Meia-Noite</h2>
+        <p>Um mistério para dois jogadores, cada um no seu celular. Vocês são um casal viajando que parou numa cidade pequena por causa da tempestade — e alguém acabou de avisá-los para sair antes da meia-noite. Campanha em 7 capítulos, com save automático: dá para parar e continuar depois.</p>
+      </div>
+    </div>
+    <div class="grade">
+      <div class="cartao">
+        <h3>🎭 Seu personagem</h3>
+        <div class="custom-flex">
+          <div class="preview">
+            <div class="moldura" id="preview-avatar"></div>
+            <div class="nome-prev" id="preview-nome">Seu nome</div>
+          </div>
+          <div class="opcoes-custom" id="custom-opcoes"></div>
+        </div>
+        <label class="rotulo" for="nome-input">Seu nome no jogo</label>
+        <input type="text" id="nome-input" placeholder="Ex.: Luiz" maxlength="14" autocomplete="off" />
+      </div>
+      <div class="cartao">
+        <h3>🕵️ Jogar a dois</h3>
+        <button class="btn ambar" id="continuar-btn" style="display:none"></button>
+        <button class="btn" id="criar-btn">Criar sala e convidar</button>
+        <p class="dica">Você recebe um código de 4 letras. A outra pessoa entra com esse código, customiza o personagem dela, e vocês começam juntos. As decisões alternam entre os dois — e às vezes o casal se separa e cada um investiga um lugar.</p>
+        <label class="rotulo" for="codigo-input">Já tem um código? Entre na sala</label>
+        <input type="text" id="codigo-input" class="codigo" placeholder="ABCD" maxlength="4" autocomplete="off" />
+        <button class="btn sec" id="entrar-btn">Entrar na sala</button>
+        <p class="erro" id="inicio-erro"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ESPERA -->
+<section class="tela" id="tela-espera">
+  <div class="espera">
+    <p style="color:var(--suave)">Código da sala — passe para a outra pessoa:</p>
+    <div class="codigo-sala" id="espera-codigo">----</div>
+    <p class="dica" id="espera-status"></p>
+    <div class="jogadores" id="espera-jogadores"></div>
+    <div class="cartao" style="text-align:left">
+      <h3>🎭 Ajustar meu personagem</h3>
+      <div class="custom-flex">
+        <div class="preview"><div class="moldura" id="preview-avatar-2"></div><div class="nome-prev" id="preview-nome-2"></div></div>
+        <div class="opcoes-custom" id="custom-opcoes-2"></div>
+      </div>
+    </div>
+    <button class="btn" id="comecar-btn" style="display:none">Começar a investigação</button>
+    <button class="btn sec" id="nova-partida-btn" style="display:none">Nova partida (apagar progresso da sala)</button>
+    <button class="btn sec" id="sair-espera-btn">Sair (o progresso fica salvo)</button>
+    <p class="erro" id="espera-erro"></p>
+  </div>
+</section>
+
+<!-- JOGO -->
+<section class="jogo" id="tela-jogo">
+  <div class="cena-wrap">
+    <img id="cena-img" alt="" />
+    <div class="vinheta"></div>
+    <div class="capitulo-banner" id="capitulo-banner"></div>
+    <div class="figuras" id="figuras"></div>
+    <div class="ultima" id="ultima-escolha" style="display:none"></div>
+  </div>
+  <div class="painel">
+    <div class="painel-topo">
+      <span class="vez" id="vez-info"></span>
+      <span style="flex:1"></span>
+      <button class="mini-btn" id="pistas-btn">🔎 Pistas (<span id="pistas-num">0</span>)</button>
+      <button class="mini-btn" id="menu-btn">☰ Menu</button>
+    </div>
+    <div class="falas" id="falas"></div>
+    <div class="acoes" id="acoes"></div>
+  </div>
+</section>
+
+<!-- MODAL -->
+<div class="modal-fundo" id="modal-fundo">
+  <div class="modal" id="modal-caixa"></div>
+</div>
+
+<script src="imagens.js"></script>
+<script src="capitulo-1.js"></script>
+<script src="capitulo-2.js"></script>
+<script src="capitulo-3.js"></script>
+<script src="capitulo-4.js"></script>
+<script src="capitulo-5.js"></script>
+<script src="capitulo-6.js"></script>
+<script src="capitulo-7.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+import { getDatabase, ref, set, get, update, remove, onValue, onDisconnect }
+  from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCTbJtWVxYAEFrei687-z3-p7urqLsdIU8",
+  authDomain: "filmes-salvos.firebaseapp.com",
+  databaseURL: "https://filmes-salvos-default-rtdb.firebaseio.com",
+  projectId: "filmes-salvos",
+  storageBucket: "filmes-salvos.firebasestorage.app",
+  messagingSenderId: "155114516613",
+  appId: "1:155114516613:web:f0333b9391a7851ad1b9ec",
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ---------------- dados ----------------
+const CAPITULOS = window.MISTERIO_CAPITULOS || {};
+const NOS = {}; const CAP_DO_NO = {};
+for (const n of Object.keys(CAPITULOS)) {
+  for (const [id, no] of Object.entries(CAPITULOS[n].nos || {})) { NOS[id] = no; CAP_DO_NO[id] = Number(n); }
+}
+const IMAGENS = window.MISTERIO_IMAGENS || {};
+const img = (nome) => IMAGENS[nome] || ("img/" + nome + ".jpg");
+const NPCS = {
+  npc1: { nome: "Helena", retrato: "retrato-1" },
+  npc2: { nome: "Dona Cida", retrato: "retrato-2" },
+  npc3: { nome: "Rafael", retrato: "retrato-3" },
+  npc4: { nome: "Delegada Ramos", retrato: "retrato-4" },
+  npc5: { nome: "Tomás", retrato: "retrato-5" },
+  npc6: { nome: "Dona Lúcia", retrato: "retrato-6" },
+  npc7: { nome: "Caio", retrato: "retrato-7" },
+};
+const PISTAS = {
+  foto:       { icone: "📷", nome: "Foto antiga", desc: "Uma fotografia de anos atrás. Alguém nela não deveria estar aqui." },
+  registro:   { icone: "📖", nome: "Página do registro", desc: "Uma página arrancada do livro de hóspedes da pousada." },
+  medalhao:   { icone: "🏅", nome: "Medalhão", desc: "Um medalhão com iniciais gravadas por dentro." },
+  certidao:   { icone: "📜", nome: "Certidão com erro", desc: "Um documento oficial com um detalhe que não fecha." },
+  chave:      { icone: "🗝️", nome: "Chave de latão", desc: "Uma chave pesada, antiga. Abre alguma fechadura da cidade." },
+  carta:      { icone: "✉️", nome: "Carta não enviada", desc: "Uma carta escrita e nunca entregue. A letra treme no fim." },
+  mapa:       { icone: "🗺️", nome: "Mapa desenhado à mão", desc: "Passagens e atalhos que não estão em nenhum mapa oficial." },
+  escritura:  { icone: "🏛️", nome: "Escritura original", desc: "O documento verdadeiro, com assinaturas e selo." },
+  gravacao:   { icone: "📼", nome: "Gravação antiga", desc: "Uma fita com vozes que muita gente pagaria para apagar." },
+  diario:     { icone: "📓", nome: "Diário", desc: "Anotações de alguém que viu tudo de perto." },
+};
+const INICIO_RELOGIO = 19 * 60 + 12; // 19:12
+const MINUTOS_NOITE = 24 * 60 - INICIO_RELOGIO; // até meia-noite
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+// ---------------- customização / avatar ----------------
+const PELES = ["#f6d7b8", "#eec39a", "#d99e6a", "#b5713f", "#7c4a26"];
+const CORES_CABELO = ["#1d1712", "#4a2c17", "#8a5a2b", "#c9a227", "#b0b0b0", "#7a2e6d"];
+const CORES_ROUPA = ["#c8402e", "#2e6dc8", "#2e9e6b", "#e8a33d", "#7a4fc9", "#e8e3d5", "#263248", "#c95d8f"];
+const ESTILOS_CABELO = [["curto","Curto"],["longo","Longo"],["cacheado","Cacheado"],["coque","Coque"],["careca","Careca"]];
+const ESTILOS_ROUPA = [["casaco","Casaco"],["moletom","Moletom"],["camisa","Camisa"],["jaqueta","Jaqueta"]];
+const ACESSORIOS = [["nenhum","Nenhum"],["oculos","Óculos"],["bone","Boné"],["cachecol","Cachecol"],["brinco","Brinco"]];
+const customPadrao = () => ({ pele: 1, cabelo: "curto", corCabelo: 0, roupa: "casaco", corRoupa: 1, acessorio: "nenhum" });
+let meuCustom = customPadrao();
+try { const s = JSON.parse(localStorage.getItem("misterio-save") || "null"); if (s && s.custom) meuCustom = { ...customPadrao(), ...s.custom }; if (s && s.nome) $("nome-input").value = s.nome; } catch (e) {}
+
+function cabeloSVG(c, cx, cy, r) {
+  const cor = CORES_CABELO[c.corCabelo] || CORES_CABELO[0];
+  if (c.cabelo === "careca") return "";
+  if (c.cabelo === "longo") return `<path d="M ${cx-r-7} ${cy+r+34} L ${cx-r-7} ${cy-r+6} Q ${cx} ${cy-r-16} ${cx+r+7} ${cy-r+6} L ${cx+r+7} ${cy+r+34} L ${cx+r-9} ${cy+r+34} L ${cx+r-9} ${cy-4} Q ${cx} ${cy-r-4} ${cx-r+9} ${cy-4} L ${cx-r+9} ${cy+r+34} Z" fill="${cor}"/>`;
+  if (c.cabelo === "cacheado") {
+    let bolas = "";
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (0.08 + i * 0.105); bolas += `<circle cx="${cx - Math.cos(a) * r}" cy="${cy - Math.sin(a) * r * 0.92}" r="${r * 0.42}" fill="${cor}"/>`; }
+    return bolas;
+  }
+  if (c.cabelo === "coque") return `<circle cx="${cx}" cy="${cy-r-8}" r="${r*0.42}" fill="${cor}"/><path d="M ${cx-r} ${cy-2} Q ${cx-r} ${cy-r-8} ${cx} ${cy-r-8} Q ${cx+r} ${cy-r-8} ${cx+r} ${cy-2} Q ${cx} ${cy-r*0.55} ${cx-r} ${cy-2} Z" fill="${cor}"/>`;
+  return `<path d="M ${cx-r} ${cy+2} Q ${cx-r-2} ${cy-r-10} ${cx} ${cy-r-10} Q ${cx+r+2} ${cy-r-10} ${cx+r} ${cy+2} Q ${cx+r*0.5} ${cy-r*0.5} ${cx} ${cy-r*0.45} Q ${cx-r*0.5} ${cy-r*0.5} ${cx-r} ${cy+2} Z" fill="${cor}"/>`;
+}
+function acessorioSVG(c, cx, cy, r) {
+  if (c.acessorio === "oculos") return `<g stroke="#14181f" stroke-width="3" fill="#ffffff22"><circle cx="${cx-r*0.38}" cy="${cy+2}" r="${r*0.34}"/><circle cx="${cx+r*0.38}" cy="${cy+2}" r="${r*0.34}"/><line x1="${cx-r*0.05}" y1="${cy}" x2="${cx+r*0.05}" y2="${cy}"/></g>`;
+  if (c.acessorio === "bone") return `<path d="M ${cx-r-2} ${cy-r*0.55} Q ${cx} ${cy-r*1.55} ${cx+r+2} ${cy-r*0.55} Z" fill="#263248"/><ellipse cx="${cx+r*0.75}" cy="${cy-r*0.52}" rx="${r*0.85}" ry="${r*0.2}" fill="#1b2637"/>`;
+  if (c.acessorio === "brinco") return `<circle cx="${cx-r-1}" cy="${cy+r*0.45}" r="4" fill="#e8c33d"/><circle cx="${cx+r+1}" cy="${cy+r*0.45}" r="4" fill="#e8c33d"/>`;
+  return "";
+}
+function roupaSVG(c, cx, topo, largura, altura) {
+  const cor = CORES_ROUPA[c.corRoupa] || CORES_ROUPA[0];
+  const x = cx - largura / 2;
+  let extra = "";
+  if (c.roupa === "casaco") extra = `<line x1="${cx}" y1="${topo+6}" x2="${cx}" y2="${topo+altura}" stroke="#00000055" stroke-width="4"/><path d="M ${cx-16} ${topo} L ${cx} ${topo+26} L ${cx+16} ${topo} L ${cx+8} ${topo-4} L ${cx-8} ${topo-4} Z" fill="#00000033"/>`;
+  if (c.roupa === "moletom") extra = `<rect x="${cx-24}" y="${topo+altura-42}" width="48" height="30" rx="8" fill="#0000002b"/><path d="M ${cx-18} ${topo-2} Q ${cx} ${topo+24} ${cx+18} ${topo-2}" stroke="#00000044" stroke-width="7" fill="none"/>`;
+  if (c.roupa === "camisa") extra = `<line x1="${cx}" y1="${topo+8}" x2="${cx}" y2="${topo+altura}" stroke="#ffffff88" stroke-width="3"/>` + [0.25,0.45,0.65,0.85].map(f=>`<circle cx="${cx}" cy="${topo+altura*f}" r="3" fill="#ffffffaa"/>`).join("");
+  if (c.roupa === "jaqueta") extra = `<line x1="${cx-10}" y1="${topo+4}" x2="${cx+8}" y2="${topo+altura}" stroke="#d9d9d9" stroke-width="4"/><rect x="${x+8}" y="${topo+altura-34}" width="26" height="18" rx="4" fill="#00000033"/><rect x="${cx+largura/2-34}" y="${topo+altura-34}" width="26" height="18" rx="4" fill="#00000033"/>`;
+  const cachecol = c.acessorio === "cachecol" ? `<rect x="${cx-30}" y="${topo-12}" width="60" height="20" rx="10" fill="#c8402e"/><rect x="${cx+8}" y="${topo+4}" width="17" height="46" rx="7" fill="#a93224"/>` : "";
+  return `<path d="M ${x} ${topo+altura} L ${x+6} ${topo+14} Q ${cx} ${topo-8} ${cx+largura/2-6} ${topo+14} L ${cx+largura/2} ${topo+altura} Z" fill="${cor}"/>${extra}${cachecol}`;
+}
+function avatarRetrato(c) {
+  c = { ...customPadrao(), ...(c || {}) };
+  const pele = PELES[c.pele] || PELES[1];
+  return `<svg viewBox="0 0 160 160" role="img" aria-label="personagem">
+    ${roupaSVG(c, 80, 108, 118, 58)}
+    <rect x="68" y="88" width="24" height="30" rx="9" fill="${pele}"/>
+    <ellipse cx="80" cy="62" rx="34" ry="40" fill="${pele}"/>
+    <circle cx="67" cy="62" r="3.4" fill="#20242c"/><circle cx="93" cy="62" r="3.4" fill="#20242c"/>
+    <path d="M 69 84 Q 80 91 91 84" stroke="#8a5a3b" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    <path d="M 58 50 Q 67 45 75 50 M 85 50 Q 93 45 102 50" stroke="#00000066" stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${cabeloSVG(c, 80, 58, 35)}${acessorioSVG(c, 80, 60, 35)}
+  </svg>`;
+}
+function avatarFigura(c, altura) {
+  c = { ...customPadrao(), ...(c || {}) };
+  const pele = PELES[c.pele] || PELES[1];
+  return `<svg viewBox="0 0 120 210" style="height:${altura || 150}px" role="img" aria-label="personagem na cena">
+    <rect x="42" y="132" width="15" height="62" rx="6" fill="#2b3444"/><rect x="63" y="132" width="15" height="62" rx="6" fill="#232c3a"/>
+    <ellipse cx="47" cy="199" rx="13" ry="6" fill="#14181f"/><ellipse cx="73" cy="199" rx="13" ry="6" fill="#14181f"/>
+    ${roupaSVG(c, 60, 66, 76, 76)}
+    <rect x="50" y="50" width="20" height="24" rx="8" fill="${pele}"/>
+    <ellipse cx="60" cy="36" rx="24" ry="28" fill="${pele}"/>
+    <circle cx="51" cy="36" r="2.6" fill="#20242c"/><circle cx="69" cy="36" r="2.6" fill="#20242c"/>
+    <path d="M 52 51 Q 60 56 68 51" stroke="#8a5a3b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    ${cabeloSVG(c, 60, 33, 24)}${acessorioSVG(c, 60, 35, 24)}
+  </svg>`;
+}
+function montarCustom(el, aoMudar) {
+  const grupoBolinhas = (rotulo, cores, campo) => `<div class="grupo"><span class="rotulo">${rotulo}</span><div class="bolinhas">` +
+    cores.map((cor, i) => `<button type="button" class="bolinha ${meuCustom[campo] === i ? "sel" : ""}" style="background:${cor}" data-campo="${campo}" data-valor="${i}" aria-label="${rotulo} ${i+1}"></button>`).join("") + `</div></div>`;
+  const grupoPilulas = (rotulo, opcoes, campo) => `<div class="grupo"><span class="rotulo">${rotulo}</span><div class="pílulas">` +
+    opcoes.map(([v, t]) => `<button type="button" class="pilula ${meuCustom[campo] === v ? "sel" : ""}" data-campo="${campo}" data-valor="${v}">${t}</button>`).join("") + `</div></div>`;
+  el.innerHTML =
+    grupoBolinhas("Tom de pele", PELES, "pele") +
+    grupoPilulas("Cabelo", ESTILOS_CABELO, "cabelo") +
+    grupoBolinhas("Cor do cabelo", CORES_CABELO, "corCabelo") +
+    grupoPilulas("Roupa", ESTILOS_ROUPA, "roupa") +
+    grupoBolinhas("Cor da roupa", CORES_ROUPA, "corRoupa") +
+    grupoPilulas("Acessório", ACESSORIOS, "acessorio");
+  el.querySelectorAll("button").forEach((b) => b.onclick = () => {
+    const campo = b.dataset.campo;
+    meuCustom[campo] = ["pele","corCabelo","corRoupa"].includes(campo) ? Number(b.dataset.valor) : b.dataset.valor;
+    atualizarPreviews(); montarCustom(el, aoMudar); if (aoMudar) aoMudar();
+  });
+}
+function atualizarPreviews() {
+  $("preview-avatar").innerHTML = avatarRetrato(meuCustom);
+  $("preview-avatar-2").innerHTML = avatarRetrato(meuCustom);
+  const nome = $("nome-input").value.trim() || "Seu nome";
+  $("preview-nome").textContent = nome; $("preview-nome-2").textContent = nome;
+}
+$("nome-input").addEventListener("input", atualizarPreviews);
+
+// ---------------- sala / sincronização ----------------
+let meuPapel = null, codigoSala = "", sala = null, salaRef = null, pararEscuta = null, resolvendoSeparacao = "";
+const caminhoSala = () => "misterio/" + codigoSala;
+function salvarLocal() {
+  try { localStorage.setItem("misterio-save", JSON.stringify({ codigo: codigoSala, papel: meuPapel, nome: $("nome-input").value.trim(), custom: meuCustom })); } catch (e) {}
+  atualizarBotaoContinuar();
+}
+function atualizarBotaoContinuar() {
+  let s = null; try { s = JSON.parse(localStorage.getItem("misterio-save") || "null"); } catch (e) {}
+  const b = $("continuar-btn");
+  if (s && s.codigo) { b.style.display = "block"; b.textContent = `▶ Continuar partida salva (sala ${s.codigo})`; }
+  else b.style.display = "none";
+}
+function mostrarTela(id) {
+  for (const t of ["tela-inicio", "tela-espera"]) $(t).classList.toggle("ativa", t === id);
+  $("tela-jogo").classList.toggle("ativo", id === "tela-jogo");
+  const jogando = id === "tela-jogo";
+  $("chip-capitulo").style.display = jogando ? "" : "none";
+  $("relogio").style.display = jogando ? "" : "none";
+}
+function codigoAleatorio() {
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = "";
+  for (let i = 0; i < 4; i++) c += letras[Math.floor(Math.random() * letras.length)];
+  return c;
+}
+function estadoInicial(nome) {
+  return {
+    status: "waiting", criadaEm: Date.now(),
+    players: { p1: { nome, custom: meuCustom, online: true } },
+    capitulo: 1, no: "c1-inicio", linha: 0, vez: "p1", relogio: 0,
+    pistas: {}, flags: {}, separacao: {}, ultimaEscolha: null,
+    checkpoint: null, salvoEm: Date.now(), escolhasFeitas: 0,
+  };
+}
+async function conectar(codigo, papel) {
+  codigoSala = codigo; meuPapel = papel; salaRef = ref(db, caminhoSala());
+  const euRef = ref(db, caminhoSala() + "/players/" + papel);
+  await update(euRef, { online: true });
+  onDisconnect(euRef).update({ online: false });
+  if (pararEscuta) pararEscuta();
+  pararEscuta = onValue(salaRef, (snap) => {
+    if (!snap.exists()) { sala = null; mostrarTela("tela-inicio"); $("inicio-erro").textContent = "Essa sala não existe mais."; return; }
+    sala = snap.val();
+    const eu = sala.players && sala.players[meuPapel];
+    if (eu && eu.custom) { meuCustom = { ...customPadrao(), ...eu.custom }; }
+    salvarLocal(); renderizar();
+    talvezResolverSeparacao();
+  });
+}
+function nomeValido(erroEl) {
+  const nome = $("nome-input").value.trim();
+  if (!nome) { erroEl.textContent = "Digite seu nome para jogar."; return null; }
+  erroEl.textContent = ""; return nome;
+}
+$("criar-btn").onclick = async () => {
+  const nome = nomeValido($("inicio-erro")); if (!nome) return;
+  $("criar-btn").disabled = true;
+  try {
+    for (let tentativa = 0; tentativa < 6; tentativa++) {
+      const codigo = codigoAleatorio();
+      const snap = await get(ref(db, "misterio/" + codigo));
+      if (snap.exists()) continue;
+      codigoSala = codigo;
+      await set(ref(db, caminhoSala()), estadoInicial(nome));
+      await conectar(codigo, "p1"); mostrarTela("tela-espera"); return;
+    }
+    $("inicio-erro").textContent = "Não consegui criar a sala. Tente de novo.";
+  } catch (e) { console.error(e); $("inicio-erro").textContent = "Erro de conexão. Verifique a internet."; }
+  finally { $("criar-btn").disabled = false; }
+};
+async function entrar(codigo, papelPreferido) {
+  const nome = nomeValido($("inicio-erro")); if (!nome) return false;
+  const snap = await get(ref(db, "misterio/" + codigo));
+  if (!snap.exists()) { $("inicio-erro").textContent = "Sala não encontrada. Confira o código."; return false; }
+  const dados = snap.val(); const jogadores = dados.players || {};
+  let papel = null;
+  if (papelPreferido && jogadores[papelPreferido] && (jogadores[papelPreferido].nome === nome || !jogadores[papelPreferido].online)) papel = papelPreferido;
+  else if (!jogadores.p2) papel = "p2";
+  else if (jogadores.p2.nome === nome || !jogadores.p2.online) papel = "p2";
+  else if (jogadores.p1 && (jogadores.p1.nome === nome || !jogadores.p1.online)) papel = "p1";
+  if (!papel) { $("inicio-erro").textContent = "Essa sala já está cheia (dois jogadores online)."; return false; }
+  codigoSala = codigo;
+  const existente = jogadores[papel];
+  const retomando = existente && existente.nome === nome;
+  await update(ref(db, caminhoSala() + "/players/" + papel), {
+    nome, online: true,
+    custom: retomando && existente.custom ? existente.custom : meuCustom,
+  });
+  await conectar(codigo, papel);
+  mostrarTela(dados.status === "waiting" ? "tela-espera" : "tela-jogo");
+  return true;
+}
+$("entrar-btn").onclick = async () => {
+  const codigo = $("codigo-input").value.trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(codigo)) { $("inicio-erro").textContent = "Digite o código de 4 letras da sala."; return; }
+  $("entrar-btn").disabled = true;
+  try { await entrar(codigo, null); } catch (e) { console.error(e); $("inicio-erro").textContent = "Erro de conexão. Verifique a internet."; }
+  finally { $("entrar-btn").disabled = false; }
+};
+$("continuar-btn").onclick = async () => {
+  let s = null; try { s = JSON.parse(localStorage.getItem("misterio-save") || "null"); } catch (e) {}
+  if (!s || !s.codigo) return;
+  if (s.nome) $("nome-input").value = s.nome;
+  if (s.custom) meuCustom = { ...customPadrao(), ...s.custom };
+  $("codigo-input").value = s.codigo;
+  try { await entrar(s.codigo, s.papel || null); } catch (e) { console.error(e); $("inicio-erro").textContent = "Não consegui retomar. Confira a conexão e o código."; }
+};
+async function atualizarCustomNaSala() {
+  atualizarPreviews(); salvarLocal();
+  if (salaRef && meuPapel && sala && sala.status === "waiting") {
+    try { await update(ref(db, caminhoSala() + "/players/" + meuPapel), { custom: meuCustom }); } catch (e) {}
+  }
+}
+function snapshotCheckpoint(estado) {
+  return { capitulo: estado.capitulo, no: estado.no, linha: 0, vez: estado.vez, relogio: estado.relogio,
+           pistas: estado.pistas || {}, flags: estado.flags || {}, escolhasFeitas: estado.escolhasFeitas || 0 };
+}
+async function comecarPartida() {
+  const base = { status: "playing", capitulo: 1, no: "c1-inicio", linha: 0, vez: "p1", relogio: 0,
+                 pistas: {}, flags: {}, separacao: {}, ultimaEscolha: null, escolhasFeitas: 0, salvoEm: Date.now() };
+  base.checkpoint = snapshotCheckpoint(base);
+  await update(salaRef, base);
+}
+$("comecar-btn").onclick = async () => { if (meuPapel === "p1") await comecarPartida(); };
+$("nova-partida-btn").onclick = async () => {
+  if (meuPapel !== "p1") return;
+  if (!confirm("Começar uma nova partida apaga o progresso salvo desta sala. Continuar?")) return;
+  await update(salaRef, { status: "waiting", capitulo: 1, no: "c1-inicio", linha: 0, vez: "p1", relogio: 0,
+    pistas: {}, flags: {}, separacao: {}, ultimaEscolha: null, checkpoint: null, escolhasFeitas: 0, salvoEm: Date.now() });
+};
+async function sair() {
+  try { if (codigoSala && meuPapel) await update(ref(db, caminhoSala() + "/players/" + meuPapel), { online: false }); } catch (e) {}
+  if (pararEscuta) { pararEscuta(); pararEscuta = null; }
+  sala = null; mostrarTela("tela-inicio"); atualizarBotaoContinuar();
+}
+$("sair-espera-btn").onclick = sair;
+
+// ---------------- renderização ----------------
+function nomeJogador(papel) { return (sala && sala.players && sala.players[papel] && sala.players[papel].nome) || (papel === "p1" ? "Jogador 1" : "Jogador 2"); }
+function customJogador(papel) { return (sala && sala.players && sala.players[papel] && sala.players[papel].custom) || customPadrao(); }
+function horaTexto() {
+  const total = INICIO_RELOGIO + (sala ? sala.relogio || 0 : 0);
+  const h = Math.floor(total / 60) % 24, m = total % 60;
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+function renderizar() {
+  if (!sala) return;
+  if (sala.salvoEm) {
+    const d = new Date(sala.salvoEm);
+    $("salvo").textContent = "💾 Progresso salvo às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+  if (sala.status === "waiting") { mostrarTela("tela-espera"); renderEspera(); return; }
+  mostrarTela("tela-jogo"); renderJogo();
+}
+function renderEspera() {
+  $("espera-codigo").textContent = codigoSala;
+  const p1 = sala.players && sala.players.p1, p2 = sala.players && sala.players.p2;
+  const cartao = (papel, jog) => jog
+    ? `<div class="jogador"><div class="moldura">${avatarRetrato(jog.custom)}</div><div>
+         <h4>${esc(jog.nome)} ${papel === meuPapel ? "(você)" : ""}</h4>
+         <div class="status"><span class="ponto ${jog.online ? "on" : ""}"></span>${jog.online ? "online" : "offline — pode voltar com o código"}</div>
+         <div class="status">${papel === "p1" ? "Criou a sala" : "Entrou na sala"}</div></div></div>`
+    : `<div class="jogador"><div class="moldura" style="min-height:92px;display:flex;align-items:center;justify-content:center;font-size:2rem">?</div>
+         <div><h4>Aguardando…</h4><div class="status">Passe o código ${codigoSala} para a outra pessoa entrar.</div></div></div>`;
+  $("espera-jogadores").innerHTML = cartao("p1", p1) + cartao("p2", p2);
+  const ambos = p1 && p2;
+  $("espera-status").textContent = sala.checkpoint || (sala.escolhasFeitas > 0)
+    ? "Partida salva nesta sala. O anfitrião pode continuar de onde pararam ou começar uma nova."
+    : (ambos ? "Os dois estão aqui. Customizem os personagens e comecem quando estiverem prontos." : "Esperando o segundo jogador entrar…");
+  $("comecar-btn").style.display = meuPapel === "p1" ? "block" : "none";
+  $("comecar-btn").disabled = !ambos;
+  $("comecar-btn").textContent = sala.escolhasFeitas > 0 ? "Continuar a investigação" : "Começar a investigação";
+  $("nova-partida-btn").style.display = meuPapel === "p1" && sala.escolhasFeitas > 0 ? "block" : "none";
+  if (meuPapel !== "p1") $("espera-status").textContent += " Quem começa é " + nomeJogador("p1") + ".";
+  atualizarPreviews();
+}
+function quemFala(codigo) {
+  if (codigo === "p1" || codigo === "p2") return { nome: nomeJogador(codigo), retratoHTML: avatarRetrato(customJogador(codigo)) };
+  if (NPCS[codigo]) return { nome: NPCS[codigo].nome, retratoHTML: `<img src="${img(NPCS[codigo].retrato)}" alt="" />` };
+  return { nome: "Narrador", retratoHTML: `<img src="${img("cena-3")}" alt="" />` };
+}
+function textoFala(t) { return esc(t).replaceAll("{p1}", esc(nomeJogador("p1"))).replaceAll("{p2}", esc(nomeJogador("p2"))); }
+function renderJogo() {
+  const no = NOS[sala.no] || NOS["c1-inicio"];
+  const cap = CAP_DO_NO[sala.no] || sala.capitulo || 1;
+  const capInfo = CAPITULOS[cap] || {};
+  $("chip-capitulo").innerHTML = `Capítulo <b>${cap} de 7</b>`;
+  const restam = Math.max(0, MINUTOS_NOITE - (sala.relogio || 0));
+  $("relogio").innerHTML = `🕛 <b>${horaTexto()}</b> · faltam ${Math.floor(restam/60)}h${String(restam%60).padStart(2,"0")} p/ meia-noite`;
+  $("relogio").classList.toggle("perto", restam <= 30 && !no.final);
+  $("cena-img").src = img(no.cena || "cena-1");
+  $("capitulo-banner").innerHTML = `<div class="num">CAPÍTULO ${cap} DE 7</div><div class="nome">${esc(capInfo.titulo || "")}</div>`;
+  const falas = no.falas || [];
+  const linhaAtual = Math.min(sala.linha || 0, Math.max(0, falas.length - 1));
+  const quemAtual = falas[linhaAtual] ? falas[linhaAtual][0] : null;
+  $("figuras").innerHTML = ["p1", "p2"].map((papel) =>
+    `<div class="figura ${quemAtual === papel ? "falando" : ""}">${avatarFigura(customJogador(papel), 150)}<br><span class="etiqueta">${esc(nomeJogador(papel))}${papel === meuPapel ? " (você)" : ""}</span></div>`).join("");
+  const ult = sala.ultimaEscolha;
+  $("ultima-escolha").style.display = ult ? "block" : "none";
+  if (ult) $("ultima-escolha").innerHTML = `↪ <b>${esc(nomeJogador(ult.quem))}</b> escolheu: ${esc(ult.texto)}`;
+  $("pistas-num").textContent = Object.keys(sala.pistas || {}).length;
+  // falas até a linha atual
+  $("falas").innerHTML = falas.slice(0, linhaAtual + 1).map(([quem, texto], i) => {
+    const q = quemFala(quem);
+    return `<div class="fala ${quem === "n" ? "narrador" : ""} ${i < linhaAtual ? "antiga" : ""}">
+      <div class="retrato">${q.retratoHTML}</div>
+      <div><div class="quem">${esc(q.nome)}</div><div class="texto">${textoFala(texto)}</div></div></div>`;
+  }).join("");
+  $("falas").scrollTop = $("falas").scrollHeight;
+  renderAcoes(no, falas, linhaAtual);
+}
+function escolhaTrancada(e) {
+  if (e.exigePista && !(sala.pistas || {})[e.exigePista]) return "precisa da pista: " + (PISTAS[e.exigePista]?.nome || e.exigePista);
+  if (e.exigeFlag && !(sala.flags || {})[e.exigeFlag]) return "ainda não é possível";
+  if (e.semFlag && (sala.flags || {})[e.semFlag]) return "já feito";
+  return null;
+}
+function renderAcoes(no, falas, linhaAtual) {
+  const acoes = $("acoes"); const minhaVez = sala.vez === meuPapel;
+  $("vez-info").innerHTML = no.final ? "🏁 Fim da partida"
+    : no.separacao && linhaAtual >= falas.length - 1 ? "🔀 Vocês se separaram — cada um decide o seu caminho"
+    : minhaVez ? `🎲 Vez de <span class="quem">você (${esc(nomeJogador(meuPapel))})</span> decidir`
+    : `⏳ Vez de <span class="quem">${esc(nomeJogador(sala.vez))}</span> decidir`;
+  if (no.final) {
+    const restam = Math.max(0, MINUTOS_NOITE - (sala.relogio || 0));
+    acoes.innerHTML = `<div class="fim-stats">
+        <span class="chip">🕛 Terminou às <b>${horaTexto()}</b></span>
+        <span class="chip">🔎 <b>${Object.keys(sala.pistas || {}).length}</b> pistas</span>
+        <span class="chip">🎲 <b>${sala.escolhasFeitas || 0}</b> decisões</span></div>
+      ${meuPapel === "p1" ? `<button class="continuar" id="jogar-de-novo">JOGAR DE NOVO (outros caminhos)</button>` : `<div class="aguardando">${esc(nomeJogador("p1"))} pode começar uma nova partida para vocês tentarem outros caminhos.</div>`}
+      <button class="btn sec" id="sair-fim">Sair (progresso salvo)</button>`;
+    const jdn = $("jogar-de-novo"); if (jdn) jdn.onclick = comecarPartida;
+    $("sair-fim").onclick = sair;
+    return;
+  }
+  if (linhaAtual < falas.length - 1) {
+    acoes.innerHTML = minhaVez
+      ? `<button class="continuar" id="continuar-linha">CONTINUAR ▶</button>`
+      : `<div class="aguardando"><span class="spinner">◌</span><br>Aguardando ${esc(nomeJogador(sala.vez))} continuar…</div>`;
+    const b = $("continuar-linha"); if (b) b.onclick = avancarLinha;
+    return;
+  }
+  if (no.separacao) { renderSeparacao(no); return; }
+  const escolhas = no.escolhas || [];
+  acoes.innerHTML = (minhaVez ? "" : `<div class="aguardando">Aguardando ${esc(nomeJogador(sala.vez))} escolher… vocês podem conversar antes!</div>`) +
+    escolhas.map((e, i) => {
+      const trava = escolhaTrancada(e);
+      return `<button class="escolha ${trava ? "trancada" : ""}" data-i="${i}" ${(!minhaVez || trava) ? "disabled" : ""}>
+        ${trava ? "🔒 " : ""}${esc(e.texto)}<span class="custo">${e.custo ? "+" + e.custo + " min" : ""}${trava ? " · " + esc(trava) : ""}</span></button>`;
+    }).join("");
+  acoes.querySelectorAll(".escolha").forEach((b) => b.onclick = () => escolher(escolhas[Number(b.dataset.i)]));
+}
+function renderSeparacao(no) {
+  const sep = no.separacao;
+  const minhas = meuPapel === "p1" ? sep.opcoes1 : sep.opcoes2;
+  const jaEscolhi = sala.separacao && sala.separacao[meuPapel] !== undefined && sala.separacao[meuPapel] !== null;
+  const outro = meuPapel === "p1" ? "p2" : "p1";
+  const outroEscolheu = sala.separacao && sala.separacao[outro] !== undefined && sala.separacao[outro] !== null;
+  $("vez-info").innerHTML = "🔀 Vocês se separaram — cada um decide o seu caminho";
+  $("acoes").innerHTML =
+    `<div class="aguardando">${esc(nomeJogador("p1"))}: ${sala.separacao?.p1 != null ? "já decidiu ✓" : "decidindo…"} · ${esc(nomeJogador("p2"))}: ${sala.separacao?.p2 != null ? "já decidiu ✓" : "decidindo…"}</div>` +
+    (jaEscolhi
+      ? `<div class="aguardando"><span class="spinner">◌</span><br>Você já escolheu seu caminho.${outroEscolheu ? " Reunindo vocês…" : " Aguardando " + esc(nomeJogador(outro)) + "…"}</div>`
+      : minhas.map((o, i) => `<button class="escolha" data-i="${i}">${esc(o.texto)}<span class="custo">${sep.custo ? "+" + sep.custo + " min" : ""}</span></button>`).join(""));
+  $("acoes").querySelectorAll(".escolha").forEach((b) => b.onclick = async () => {
+    await update(ref(db, caminhoSala() + "/separacao"), { [meuPapel]: Number(b.dataset.i) });
+    await update(salaRef, { salvoEm: Date.now() });
+  });
+}
+async function avancarLinha() {
+  if (!sala || sala.vez !== meuPapel) return;
+  await update(salaRef, { linha: (sala.linha || 0) + 1, salvoEm: Date.now() });
+}
+function aplicarEscolha(base, escolha) {
+  const novo = { ...base, pistas: { ...(base.pistas || {}) }, flags: { ...(base.flags || {}) } };
+  if (escolha.pista) novo.pistas[escolha.pista] = true;
+  if (escolha.flag) novo.flags[escolha.flag] = true;
+  novo.relogio = (base.relogio || 0) + (escolha.custo || 0);
+  novo.no = escolha.para; novo.linha = 0; novo.separacao = {};
+  novo.capitulo = CAP_DO_NO[escolha.para] || base.capitulo;
+  novo.escolhasFeitas = (base.escolhasFeitas || 0) + 1;
+  novo.salvoEm = Date.now();
+  const destino = NOS[escolha.para];
+  if (novo.relogio >= MINUTOS_NOITE && novo.capitulo < 7 && !(destino && destino.final)) {
+    novo.no = "c7-final-6"; novo.capitulo = 7;
+  }
+  if (/^c\d-inicio$/.test(novo.no)) novo.checkpoint = snapshotCheckpoint(novo);
+  return novo;
+}
+async function escolher(escolha) {
+  if (!sala || sala.vez !== meuPapel || escolhaTrancada(escolha)) return;
+  const novo = aplicarEscolha(sala, escolha);
+  novo.vez = meuPapel === "p1" ? "p2" : "p1";
+  novo.ultimaEscolha = { quem: meuPapel, texto: escolha.texto };
+  const { players, status, criadaEm, ...resto } = novo;
+  await update(salaRef, resto);
+}
+async function talvezResolverSeparacao() {
+  if (!sala || sala.status !== "playing" || meuPapel !== "p1") return;
+  const no = NOS[sala.no];
+  if (!no || !no.separacao) return;
+  const sep = sala.separacao || {};
+  if (sep.p1 == null || sep.p2 == null) return;
+  const chave = sala.no + ":" + sep.p1 + "-" + sep.p2 + ":" + (sala.escolhasFeitas || 0);
+  if (resolvendoSeparacao === chave) return;
+  resolvendoSeparacao = chave;
+  const o1 = no.separacao.opcoes1[sep.p1], o2 = no.separacao.opcoes2[sep.p2];
+  const destino = no.separacao.resultados[sep.p1 + "-" + sep.p2];
+  if (!destino) return;
+  let novo = aplicarEscolha(sala, { para: destino, custo: no.separacao.custo || 0, pista: o1.pista, flag: o1.flag });
+  if (o2.pista) novo.pistas[o2.pista] = true;
+  if (o2.flag) novo.flags[o2.flag] = true;
+  novo.vez = sala.vez === "p1" ? "p2" : "p1";
+  novo.ultimaEscolha = { quem: "p1", texto: o1.texto + " / " + o2.texto };
+  const { players, status, criadaEm, ...resto } = novo;
+  await update(salaRef, resto);
+}
+
+// ---------------- pistas / menu ----------------
+function abrirModal(html) { $("modal-caixa").innerHTML = html; $("modal-fundo").classList.add("ativo"); }
+function fecharModal() { $("modal-fundo").classList.remove("ativo"); }
+$("modal-fundo").addEventListener("click", (e) => { if (e.target === $("modal-fundo")) fecharModal(); });
+$("pistas-btn").onclick = () => {
+  const coletadas = Object.keys((sala && sala.pistas) || {});
+  abrirModal(`<h3>🔎 Pistas encontradas (${coletadas.length})</h3>` +
+    (coletadas.length ? coletadas.map((id) => { const p = PISTAS[id] || { icone: "•", nome: id, desc: "" };
+      return `<div class="pista-item"><div class="icone">${p.icone}</div><div><b>${esc(p.nome)}</b><span>${esc(p.desc)}</span></div></div>`; }).join("")
+      : `<p class="dica">Nenhuma pista ainda. Investiguem os lugares e conversem com as pessoas — algumas escolhas só abrem com a pista certa.</p>`) +
+    `<button class="btn sec" onclick="document.getElementById('modal-fundo').classList.remove('ativo')">Fechar</button>`);
+};
+$("menu-btn").onclick = () => {
+  const cap = sala ? (CAP_DO_NO[sala.no] || sala.capitulo || 1) : 1;
+  abrirModal(`<h3>☰ Menu da partida</h3>
+    <p class="dica">Sala <b>${esc(codigoSala)}</b> · Capítulo ${cap} de 7 · ${horaTexto()}<br>
+    O progresso salva automaticamente a cada escolha e no início de cada capítulo. Vocês podem sair e retomar depois com o código da sala.</p>
+    ${meuPapel === "p1" && sala && sala.checkpoint ? `<button class="btn sec" id="menu-checkpoint">↩ Voltar ao início do capítulo ${sala.checkpoint.capitulo} (save point)</button>` : ""}
+    ${meuPapel === "p1" ? `<button class="btn sec" id="menu-nova">Nova partida (apagar progresso)</button>` : ""}
+    <button class="btn sec" id="menu-sair">Sair e continuar depois</button>
+    <button class="btn" onclick="document.getElementById('modal-fundo').classList.remove('ativo')">Voltar ao jogo</button>`);
+  const cp = $("menu-checkpoint");
+  if (cp) cp.onclick = async () => {
+    if (!confirm("Voltar ao início do capítulo? As escolhas feitas neste capítulo serão desfeitas.")) return;
+    const c = sala.checkpoint;
+    await update(salaRef, { capitulo: c.capitulo, no: c.no, linha: 0, vez: c.vez, relogio: c.relogio,
+      pistas: c.pistas || {}, flags: c.flags || {}, separacao: {}, ultimaEscolha: null,
+      escolhasFeitas: c.escolhasFeitas || 0, salvoEm: Date.now() });
+    fecharModal();
+  };
+  const nova = $("menu-nova");
+  if (nova) nova.onclick = async () => {
+    if (!confirm("Começar uma nova partida apaga o progresso salvo desta sala. Continuar?")) return;
+    fecharModal(); await comecarPartida();
+  };
+  $("menu-sair").onclick = async () => { fecharModal(); await sair(); };
+};
+
+// ---------------- início ----------------
+$("hero-img").src = img("cena-1");
+montarCustom($("custom-opcoes"), atualizarCustomNaSala);
+montarCustom($("custom-opcoes-2"), atualizarCustomNaSala);
+atualizarPreviews();
+atualizarBotaoContinuar();
+</script>
+</body>
+</html>
