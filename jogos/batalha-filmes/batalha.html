@@ -295,6 +295,8 @@
   let roomCache = null;
   let matchStarted = false;
   let answeredRound = 0;
+  let seenMatchId = null;
+  let finalizingRound = 0;
   let hostTick = null;
   let advanceTimer = null;
   let countdownTick = null;
@@ -330,7 +332,10 @@
       });
     } catch (err) {
       console.warn("TMDB falhou, usando banco reserva:", err);
-      return shuffle(FALLBACK_QUESTIONS).slice(0, TOTAL_ROUNDS).map((q) => ({ ...q }));
+      return shuffle(FALLBACK_QUESTIONS).slice(0, TOTAL_ROUNDS).map((q) => {
+        const built = buildOptions(q.options[q.correctIndex], q.options.filter((_, i) => i !== q.correctIndex));
+        return { type: q.type, question: q.question, options: built.options, correctIndex: built.correctIndex };
+      });
     }
   }
 
@@ -442,6 +447,7 @@
       return;
     }
     if (room.status === "playing") {
+      if (room.matchId && room.matchId !== seenMatchId) { seenMatchId = room.matchId; answeredRound = 0; finalizingRound = 0; }
       // Oponente saiu no meio da partida?
       if (room.players && !room.players[opponentRole()]) {
         $("disconnect-overlay").classList.add("active");
@@ -561,7 +567,7 @@
     const questions = await buildQuestions();
     if (!roomCache || roomCache.status !== "waiting") return;
     await update(roomRef, {
-      questions, status: "playing", round: 1, phase: "question",
+      questions, status: "playing", round: 1, phase: "question", matchId: Date.now(),
       roundEndsAt: Date.now() + ROUND_SECONDS * 1000, winner: null,
     });
   }
@@ -580,6 +586,8 @@
 
   async function finalizeRound(room) {
     const round = room.round;
+    if (finalizingRound === round) return;
+    finalizingRound = round;
     const answers = (room.answers && room.answers[round]) || {};
     const p1 = room.players.p1, p2 = room.players.p2;
     const s1 = (p1 ? p1.score : 0) + (answers.p1 ? answers.p1.points : 0);
@@ -611,7 +619,7 @@
       const questions = await buildQuestions();
       answeredRound = 0;
       await update(roomRef, {
-        questions, answers: {}, status: "playing", round: 1, phase: "question",
+        questions, answers: {}, status: "playing", round: 1, phase: "question", matchId: Date.now(),
         roundEndsAt: Date.now() + ROUND_SECONDS * 1000, winner: null,
         "players/p1/score": 0, "players/p2/score": 0,
       });
